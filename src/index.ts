@@ -4,8 +4,36 @@ import { registerRelease, resolveRelease, RegistryRequestError } from "./lib.js"
 
 async function run() {
   try {
-    const githubToken = core.getInput("github-token", { required: true });
-    core.setSecret(githubToken);
+    const token = core.getInput("token") || core.getInput("jolter-token") || undefined;
+    const githubToken = core.getInput("github-token") || undefined;
+    let idToken = core.getInput("id-token") || undefined;
+
+    if (!idToken && process.env.ACTIONS_ID_TOKEN_REQUEST_URL) {
+      try {
+        const audience = core.getInput("id-token-audience") || undefined;
+        idToken = await core.getIDToken(audience);
+      } catch (err) {
+        core.debug(
+          "Failed to retrieve OIDC ID token: " + (err instanceof Error ? err.message : String(err)),
+        );
+      }
+    }
+
+    if (!token && !githubToken && !idToken) {
+      throw new Error(
+        "Either 'token' (Jolter registry personal access token), 'github-token', or GitHub Actions OIDC permission ('id-token: write') must be provided.",
+      );
+    }
+
+    if (token) {
+      core.setSecret(token);
+    }
+    if (githubToken) {
+      core.setSecret(githubToken);
+    }
+    if (idToken) {
+      core.setSecret(idToken);
+    }
 
     const releasePayload = github.context.payload.release as { tag_name?: string } | undefined;
     const release = resolveRelease({
@@ -22,7 +50,9 @@ async function run() {
     const result = await registerRelease({
       registryUrl: core.getInput("registry-url", { required: true }),
       pluginName: core.getInput("plugin-name", { required: true }),
+      token,
       githubToken,
+      idToken,
       ...release,
     });
 

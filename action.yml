@@ -3,7 +3,7 @@ description: Register a published GitHub release with the Jolter plugin registry
 author: Jolter
 branding:
   icon: package
-  color: green
+  color: gray-dark
 inputs:
   registry-url:
     description: Jolter registry base URL
@@ -12,9 +12,21 @@ inputs:
   plugin-name:
     description: Canonical Jolter plugin name or alias
     required: true
+  token:
+    description: Jolter registry personal access token
+    required: false
+  jolter-token:
+    description: Alias for token (Jolter registry personal access token)
+    required: false
   github-token:
     description: Repository-scoped GitHub token with contents write permission
-    required: true
+    required: false
+  id-token:
+    description: GitHub Actions OIDC ID token (automatically fetched if id-token write permission is enabled)
+    required: false
+  id-token-audience:
+    description: Custom audience for GitHub Actions OIDC ID token
+    required: false
   version:
     description: Semantic version; defaults to the release tag without a leading v
     required: false
